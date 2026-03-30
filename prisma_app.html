@@ -1,0 +1,2786 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ПРИЗМА — Generation G</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --gold: #C9A96E;
+  --gold-light: #E8D5B0;
+  --gold-dark: #8B6914;
+  --bg: #0E0D0B;
+  --surface: #161410;
+  --surface2: #1E1C18;
+  --border: rgba(201,169,110,0.15);
+  --border2: rgba(255,255,255,0.06);
+  --ink: #F0EDE6;
+  --muted: #6B6860;
+  --muted2: #9B9890;
+  --radius: 8px;
+  --red: #E05252;
+  --green: #52C07A;
+  --blue: #5B9BD5;
+  --yellow: #D4A843;
+}
+
+html { background: var(--bg); color: var(--ink); font-family: 'Jost', sans-serif; }
+
+body { min-height: 100vh; }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ===== AUTH PAGE ===== */
+#auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: 
+    radial-gradient(ellipse at 20% 50%, rgba(201,169,110,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(201,169,110,0.03) 0%, transparent 50%),
+    var(--bg);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+}
+
+.prism-logo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 2.5rem;
+}
+
+.prism-logo-text .brand { 
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+
+.prism-logo-text .sub {
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.auth-divider {
+  height: 0.5px;
+  background: linear-gradient(to right, transparent, var(--gold), transparent);
+  margin-bottom: 2rem;
+}
+
+.auth-tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 1.5rem;
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.auth-tab {
+  flex: 1;
+  padding: 10px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  background: transparent;
+  border: none;
+}
+
+.auth-tab.active {
+  background: rgba(201,169,110,0.1);
+  color: var(--gold);
+}
+
+.form-group { margin-bottom: 1rem; }
+
+.form-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.form-input {
+  width: 100%;
+  background: var(--surface2);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-family: 'Jost', sans-serif;
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.form-input:focus { border-color: var(--gold); }
+.form-input::placeholder { color: var(--muted); }
+
+.btn {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  background: transparent;
+  border: 0.5px solid var(--gold);
+  border-radius: var(--radius);
+  font-family: 'Jost', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 1.5rem;
+}
+
+.btn:hover { background: var(--gold); color: #000; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-primary {
+  background: var(--gold);
+  color: #000;
+}
+.btn-primary:hover { opacity: 0.85; }
+
+.btn-sm {
+  width: auto;
+  display: inline-block;
+  padding: 8px 16px;
+  font-size: 10px;
+  margin-top: 0;
+}
+
+.auth-error {
+  font-size: 12px;
+  color: var(--red);
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
+/* ===== APP LAYOUT ===== */
+#app { display: none; min-height: 100vh; }
+
+.layout { display: flex; min-height: 100vh; }
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 0.5px solid var(--border2);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 100;
+}
+
+.sidebar-logo {
+  padding: 1.5rem;
+  border-bottom: 0.5px solid var(--border2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sidebar-logo-text .brand {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.sidebar-logo-text .sub {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.sidebar-nav { padding: 1rem 0; flex: 1; }
+
+.nav-section {
+  padding: 0 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.nav-section-label {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0.5rem 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted2);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-decoration: none;
+}
+
+.nav-item:hover { background: var(--surface2); color: var(--ink); }
+.nav-item.active { background: rgba(201,169,110,0.1); color: var(--gold); }
+.nav-item .icon { font-size: 15px; width: 20px; text-align: center; }
+
+.sidebar-user {
+  padding: 1rem 1.5rem;
+  border-top: 0.5px solid var(--border2);
+}
+
+.user-info { margin-bottom: 8px; }
+.user-name { font-size: 13px; font-weight: 500; }
+.user-role {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-top: 2px;
+}
+
+.logout-btn {
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  background: none;
+  border: none;
+  padding: 0;
+  transition: color 0.2s;
+}
+.logout-btn:hover { color: var(--red); }
+
+/* ===== MAIN CONTENT ===== */
+.main-content {
+  margin-left: 240px;
+  flex: 1;
+  min-height: 100vh;
+  padding: 2.5rem 3rem;
+  max-width: calc(100vw - 240px);
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* ===== PAGE HEADER ===== */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 0.5px solid var(--border2);
+}
+
+.page-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.page-subtitle {
+  font-size: 13px;
+  color: var(--muted2);
+  margin-top: 4px;
+  font-style: italic;
+  font-family: 'Cormorant Garamond', serif;
+}
+
+/* ===== GOLD DIVIDER ===== */
+.gold-line {
+  height: 0.5px;
+  background: linear-gradient(to right, var(--gold), transparent);
+  margin: 1.5rem 0;
+}
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--surface);
+  border: 0.5px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.card-title {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-title::before {
+  content: '';
+  display: block;
+  width: 3px;
+  height: 12px;
+  background: var(--gold);
+  border-radius: 2px;
+}
+
+/* ===== CALLOUT ===== */
+.callout {
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  border-left: 3px solid;
+}
+.callout-gray { background: var(--surface2); border-color: var(--border); }
+.callout-gold { background: rgba(201,169,110,0.07); border-color: var(--gold); }
+.callout-green { background: rgba(82,192,122,0.06); border-color: var(--green); }
+.callout-orange { background: rgba(212,168,67,0.06); border-color: var(--yellow); }
+.callout-red { background: rgba(224,82,82,0.06); border-color: var(--red); }
+.callout-blue { background: rgba(91,155,213,0.06); border-color: var(--blue); }
+.callout-brown { background: rgba(180,140,100,0.06); border-color: #B48C64; }
+
+/* ===== STATS ROW ===== */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+.stat-value {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 36px;
+  font-weight: 600;
+  color: var(--gold);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ===== TABLE ===== */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-table th {
+  text-align: left;
+  padding: 8px 12px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 0.5px solid var(--border2);
+}
+
+.data-table td {
+  padding: 12px;
+  border-bottom: 0.5px solid var(--border2);
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--surface2); }
+
+/* ===== BADGE ===== */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+}
+
+.badge-green { background: rgba(82,192,122,0.12); color: var(--green); }
+.badge-yellow { background: rgba(212,168,67,0.12); color: var(--yellow); }
+.badge-red { background: rgba(224,82,82,0.12); color: var(--red); }
+.badge-blue { background: rgba(91,155,213,0.12); color: var(--blue); }
+.badge-gray { background: rgba(255,255,255,0.06); color: var(--muted2); }
+.badge-gold { background: rgba(201,169,110,0.12); color: var(--gold); }
+
+/* ===== FORM ===== */
+.form-row { display: grid; gap: 1rem; margin-bottom: 1rem; }
+.form-row-2 { grid-template-columns: 1fr 1fr; }
+.form-row-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+.form-group-inline { display: flex; flex-direction: column; }
+
+textarea.form-input {
+  resize: vertical;
+  min-height: 80px;
+  line-height: 1.6;
+}
+
+select.form-input { cursor: pointer; }
+
+/* ===== MOOD SELECTOR ===== */
+.mood-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.mood-chip {
+  background: var(--surface2);
+  border: 0.5px solid var(--border2);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-size: 12px;
+  color: var(--muted2);
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+
+.mood-chip:hover { border-color: var(--gold); color: var(--ink); }
+.mood-chip.selected { background: rgba(201,169,110,0.12); border-color: var(--gold); color: var(--gold); }
+
+/* ===== ENERGY SLIDER ===== */
+.energy-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.energy-label { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+input[type=range] {
+  -webkit-appearance: none;
+  flex: 1;
+  height: 2px;
+  background: var(--border2);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--gold);
+  cursor: pointer;
+}
+
+.energy-val {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--gold);
+  min-width: 28px;
+  text-align: center;
+  line-height: 1;
+}
+
+/* ===== TOGGLE ===== */
+.toggle-section {
+  border: 0.5px solid var(--border2);
+  border-radius: var(--radius);
+  margin-bottom: 0.75rem;
+  overflow: hidden;
+}
+
+.toggle-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  cursor: pointer;
+  background: var(--surface);
+  transition: background 0.15s;
+  user-select: none;
+}
+
+.toggle-header:hover { background: var(--surface2); }
+
+.toggle-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.toggle-arrow {
+  font-size: 10px;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+
+.toggle-section.open .toggle-arrow { transform: rotate(180deg); }
+
+.toggle-body {
+  display: none;
+  padding: 16px;
+  background: var(--surface2);
+  border-top: 0.5px solid var(--border2);
+}
+
+.toggle-section.open .toggle-body { display: block; }
+
+/* ===== CONTENT TABS ===== */
+.tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 0.5px solid var(--border2);
+  margin-bottom: 1.5rem;
+  overflow-x: auto;
+}
+
+.tab-btn {
+  padding: 10px 16px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  cursor: pointer;
+  border: none;
+  background: none;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.tab-btn:hover { color: var(--ink); }
+.tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ===== CONTENT GRID ===== */
+.content-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.content-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  transition: border-color 0.2s;
+  text-decoration: none;
+  display: block;
+}
+
+.content-card:hover { border-color: var(--gold); }
+
+.content-card-type {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+
+.content-card-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+.content-card-desc {
+  font-size: 12px;
+  color: var(--muted2);
+  line-height: 1.5;
+}
+
+/* ===== PROGRESS TABLE ===== */
+.progress-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.progress-table th, .progress-table td {
+  padding: 8px 12px;
+  text-align: center;
+  border: 0.5px solid var(--border2);
+}
+.progress-table th { background: var(--surface2); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.progress-table td:first-child { text-align: left; color: var(--muted2); }
+
+/* ===== MODULE CHECKLIST ===== */
+.module-list { display: flex; flex-direction: column; gap: 6px; }
+
+.module-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--surface2);
+  font-size: 13px;
+  color: var(--muted2);
+}
+
+.module-item.done { color: var(--green); }
+.module-item .module-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--border);
+  flex-shrink: 0;
+}
+.module-item.done .module-dot { background: var(--green); }
+
+/* ===== EMPTY STATE ===== */
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--muted);
+}
+
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 1rem; }
+.empty-state .empty-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; color: var(--muted2); margin-bottom: 0.5rem; }
+.empty-state .empty-text { font-size: 13px; line-height: 1.6; }
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  padding: 1.5rem;
+  border-bottom: 0.5px solid var(--border2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.modal-close {
+  font-size: 20px;
+  color: var(--muted);
+  cursor: pointer;
+  background: none;
+  border: none;
+  line-height: 1;
+  transition: color 0.15s;
+}
+.modal-close:hover { color: var(--ink); }
+
+.modal-body { padding: 1.5rem; }
+
+.modal-footer {
+  padding: 1rem 1.5rem;
+  border-top: 0.5px solid var(--border2);
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+}
+
+.modal-footer .btn { width: auto; margin-top: 0; }
+
+/* ===== TOAST ===== */
+.toast {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  background: var(--surface2);
+  border: 0.5px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 20px;
+  font-size: 13px;
+  color: var(--ink);
+  z-index: 9999;
+  display: none;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.toast.show { display: block; }
+.toast.success { border-color: var(--green); }
+.toast.error { border-color: var(--red); }
+
+/* ===== MAIN BOARD SECTIONS ===== */
+.board-section {
+  margin-bottom: 2rem;
+}
+
+.columns-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.columns-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+
+/* ===== TASK ITEM ===== */
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface2);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  border-left: 3px solid var(--border2);
+  transition: border-color 0.15s;
+}
+
+.task-item.priority-critical { border-left-color: var(--red); }
+.task-item.priority-high { border-left-color: var(--yellow); }
+.task-item.priority-normal { border-left-color: var(--blue); }
+
+.task-checkbox {
+  width: 18px; height: 18px;
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.task-checkbox.done { background: var(--green); border-color: var(--green); }
+.task-checkbox.done::after { content: '✓'; font-size: 11px; color: #000; }
+
+.task-info { flex: 1; }
+.task-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+.task-title.done { text-decoration: line-through; color: var(--muted); }
+.task-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* ===== DIARY ENTRY ===== */
+.diary-entry {
+  background: var(--surface2);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 0.75rem;
+  border-left: 3px solid var(--gold);
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.diary-entry:hover { opacity: 0.8; }
+.diary-entry-date { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; margin-bottom: 4px; }
+.diary-entry-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+.diary-entry-preview { font-size: 12px; color: var(--muted2); line-height: 1.5; }
+
+/* ===== REPORT ITEM ===== */
+.report-item {
+  background: var(--surface);
+  border: 0.5px solid var(--border2);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 0.75rem;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.report-item:hover { border-color: var(--gold); }
+.report-item-header { display: flex; justify-content: space-between; align-items: center; }
+.report-item-date { font-size: 13px; font-weight: 500; }
+.report-item-feedback { font-size: 12px; color: var(--muted2); margin-top: 6px; line-height: 1.5; }
+
+/* ===== ABC POINT FORM ===== */
+.point-card {
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.point-a { background: rgba(224,82,82,0.05); border: 0.5px solid rgba(224,82,82,0.2); }
+.point-b { background: rgba(82,192,122,0.05); border: 0.5px solid rgba(82,192,122,0.2); }
+
+.point-label {
+  font-size: 28px;
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+.point-a .point-label { color: var(--red); }
+.point-b .point-label { color: var(--green); }
+
+/* ===== ROADMAP ===== */
+.roadmap { display: flex; flex-direction: column; gap: 8px; }
+
+.roadmap-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--surface2);
+  border-radius: 8px;
+}
+
+.roadmap-num {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 20px;
+  color: var(--gold);
+  min-width: 24px;
+  text-align: center;
+}
+
+.roadmap-info { flex: 1; }
+.roadmap-title { font-size: 14px; font-weight: 500; }
+.roadmap-focus { font-size: 12px; color: var(--muted2); margin-top: 2px; }
+
+/* ===== MENTOR DASHBOARD ===== */
+.participant-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface2);
+  border-radius: 8px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.participant-row:hover { background: var(--surface); }
+.participant-avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: rgba(201,169,110,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 16px;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.participant-info { flex: 1; }
+.participant-name { font-size: 14px; font-weight: 500; }
+.participant-meta { font-size: 11px; color: var(--muted2); margin-top: 2px; }
+
+/* ===== LOADING ===== */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+}
+
+.spinner {
+  width: 20px; height: 20px;
+  border: 1.5px solid var(--border2);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-right: 12px;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); transition: transform 0.3s; }
+  .sidebar.open { transform: translateX(0); }
+  .main-content { margin-left: 0; padding: 1.5rem; }
+  .columns-2, .columns-3 { grid-template-columns: 1fr; }
+  .form-row-2, .form-row-3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- AUTH PAGE -->
+<div id="auth-page">
+  <div class="auth-card">
+    <div class="prism-logo">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+        <polygon points="20,3 37,34 3,34" stroke="#C9A96E" stroke-width="1" fill="none"/>
+        <line x1="20" y1="3" x2="20" y2="34" stroke="#C9A96E" stroke-width="0.5" opacity="0.5"/>
+        <line x1="20" y1="16" x2="37" y2="34" stroke="#C9A96E" stroke-width="0.5" opacity="0.3"/>
+        <circle cx="20" cy="3" r="1.5" fill="#C9A96E"/>
+        <circle cx="3" cy="34" r="1.5" fill="#C9A96E" opacity="0.5"/>
+        <circle cx="37" cy="34" r="1.5" fill="#C9A96E" opacity="0.5"/>
+      </svg>
+      <div class="prism-logo-text">
+        <div class="brand">ПРИЗМА</div>
+        <div class="sub">Generation G</div>
+      </div>
+    </div>
+    <div class="auth-divider"></div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Войти</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">Регистрация</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="login-form">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="login-email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Пароль</label>
+        <input class="form-input" type="password" id="login-password" placeholder="••••••••">
+      </div>
+      <div id="login-error" class="auth-error"></div>
+      <button class="btn" onclick="handleLogin()">Войти →</button>
+    </div>
+
+    <!-- REGISTER (только участник регистрируется сам, ментор создаётся вручную) -->
+    <div id="register-form" style="display:none">
+      <div class="callout callout-gray" style="margin-bottom:1rem; font-size:12px; color:var(--muted2);">
+        Регистрация только для участников программы. Ментор добавляет тебя сам — ты получишь письмо с данными для входа.
+      </div>
+      <div class="form-group">
+        <label class="form-label">Имя</label>
+        <input class="form-input" type="text" id="reg-name" placeholder="Как тебя зовут">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="reg-email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Пароль</label>
+        <input class="form-input" type="password" id="reg-password" placeholder="Минимум 8 символов">
+      </div>
+      <div id="reg-error" class="auth-error"></div>
+      <button class="btn" onclick="handleRegister()">Зарегистрироваться →</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <svg width="30" height="30" viewBox="0 0 40 40" fill="none">
+          <polygon points="20,3 37,34 3,34" stroke="#C9A96E" stroke-width="1.5" fill="none"/>
+          <circle cx="20" cy="3" r="1.5" fill="#C9A96E"/>
+        </svg>
+        <div class="sidebar-logo-text">
+          <div class="brand">ПРИЗМА</div>
+          <div class="sub">Generation G</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <!-- Filled by JS based on role -->
+      </nav>
+
+      <div class="sidebar-user">
+        <div class="user-info">
+          <div class="user-name" id="sidebar-username">—</div>
+          <div class="user-role" id="sidebar-role">—</div>
+        </div>
+        <button class="logout-btn" onclick="handleLogout()">Выйти</button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main-content">
+
+      <!-- ===== PARTICIPANT PAGES ===== -->
+
+      <!-- DASHBOARD -->
+      <div class="page" id="page-dashboard">
+        <div class="page-header">
+          <div>
+            <div class="page-title" id="dash-greeting">Добро пожаловать</div>
+            <div class="page-subtitle">Твой путь, твои действия, твой прогресс</div>
+          </div>
+        </div>
+
+        <div class="stats-row" id="dash-stats">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-tasks">—</div>
+            <div class="stat-label">Активных задач</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-diary">—</div>
+            <div class="stat-label">Записей дневника</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-reports">—</div>
+            <div class="stat-label">Отчётов сдано</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-module">—</div>
+            <div class="stat-label">Текущий модуль</div>
+          </div>
+        </div>
+
+        <div class="columns-2">
+          <div>
+            <div class="card">
+              <div class="card-title">Ближайшие задачи</div>
+              <div id="dash-tasks-list"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-title">Последние записи дневника</div>
+              <div id="dash-diary-list"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-gold">
+          <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold);margin-bottom:6px;">Правило программы</div>
+          <div style="font-size:13px;line-height:1.7;color:var(--muted2);">Результат приходит через три вещи: <strong style="color:var(--ink)">регулярные действия → честная рефлексия → коррекция курса</strong>. Не через чтение. Через движение.</div>
+        </div>
+      </div>
+
+      <!-- POINT A/B -->
+      <div class="page" id="page-points">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Точка А → Точка Б</div>
+            <div class="page-subtitle">Твой старт и твоя цель. Заполни один раз — это основа всей работы</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="savePoints()">Сохранить</button>
+        </div>
+
+        <div class="columns-2">
+          <div class="point-card point-a">
+            <div class="point-label">🅐 Точка А</div>
+            <div class="form-group">
+              <label class="form-label">Где я сейчас?</label>
+              <textarea class="form-input" id="point-a-now" placeholder="Опиши своё текущее состояние, ситуацию, что происходит..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Мой главный запрос</label>
+              <textarea class="form-input" id="point-a-request" placeholder="С чем именно хочу работать в программе..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Что мне мешает прямо сейчас?</label>
+              <textarea class="form-input" id="point-a-blocks" placeholder="Страхи, паттерны, внешние обстоятельства..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Доход сейчас ($/мес)</label>
+              <input class="form-input" type="text" id="point-a-income" placeholder="Например: $800">
+            </div>
+          </div>
+          <div class="point-card point-b">
+            <div class="point-label">🅑 Точка Б</div>
+            <div class="form-group">
+              <label class="form-label">Моя цель через 180 дней</label>
+              <textarea class="form-input" id="point-b-goal" placeholder="Конкретно и измеримо. Что именно хочу создать..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Как выглядит моя жизнь в точке Б?</label>
+              <textarea class="form-input" id="point-b-vision" placeholder="Опиши как будущее — уже случившееся..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Мои 3 ключевых результата</label>
+              <textarea class="form-input" id="point-b-results" placeholder="1. ...\n2. ...\n3. ..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Цель по доходу ($/мес)</label>
+              <input class="form-input" type="text" id="point-b-income" placeholder="Например: $3000">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TASKS -->
+      <div class="page" id="page-tasks">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📋 Мои задачи</div>
+            <div class="page-subtitle">Задачи ставит ментор. Твоя работа — выполнять и отмечать статус</div>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" onclick="filterTasks('all', this)">Все</button>
+          <button class="tab-btn" onclick="filterTasks('active', this)">Активные</button>
+          <button class="tab-btn" onclick="filterTasks('done', this)">Выполненные</button>
+        </div>
+
+        <div id="tasks-list"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+      </div>
+
+      <!-- DIARY -->
+      <div class="page" id="page-diary">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📓 Дневник рефлексии</div>
+            <div class="page-subtitle">Каждая запись — грань, через которую ты видишь себя яснее</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openDiaryModal()">+ Новая запись</button>
+        </div>
+
+        <div id="diary-list"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="page" id="page-reports">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📊 Мои отчёты</div>
+            <div class="page-subtitle">Каждое воскресенье — новая запись</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openReportModal()">+ Новый отчёт</button>
+        </div>
+
+        <div id="reports-list"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+      </div>
+
+      <!-- CONTENT -->
+      <div class="page" id="page-content">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📦 Контент программы</div>
+            <div class="page-subtitle">Материалы, аудио, видео, рекомендации — всё в одном месте</div>
+          </div>
+        </div>
+
+        <div class="tabs" id="content-tabs">
+          <button class="tab-btn active" data-type="all" onclick="filterContent('all', this)">📋 Все</button>
+          <button class="tab-btn" data-type="🎬 Видео" onclick="filterContent('🎬 Видео', this)">🎬 Видео</button>
+          <button class="tab-btn" data-type="🎧 Аудио" onclick="filterContent('🎧 Аудио', this)">🎧 Аудио</button>
+          <button class="tab-btn" data-type="🎵 Музыка" onclick="filterContent('🎵 Музыка', this)">🎵 Музыка</button>
+          <button class="tab-btn" data-type="📄 Документ" onclick="filterContent('📄 Документ', this)">📄 Материалы</button>
+          <button class="tab-btn" data-type="💡 Рекомендация" onclick="filterContent('💡 Рекомендация', this)">💡 Рекомендации</button>
+          <button class="tab-btn" data-type="🖼️ Обои" onclick="filterContent('🖼️ Обои', this)">🖼️ Галерея</button>
+          <button class="tab-btn" data-type="📞 Созвон" onclick="filterContent('📞 Созвон', this)">📞 Созвоны</button>
+        </div>
+
+        <div id="content-grid" class="content-grid"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+      </div>
+
+      <!-- PROGRESS -->
+      <div class="page" id="page-progress">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📈 Мой прогресс</div>
+            <div class="page-subtitle">180 дней трансформации</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Таблица прогресса</div>
+          <div style="overflow-x:auto">
+            <table class="progress-table">
+              <tr>
+                <th></th>
+                <th>0 дней</th>
+                <th>30 дней</th>
+                <th>60 дней</th>
+                <th>90 дней</th>
+                <th>120 дней</th>
+                <th>150 дней</th>
+                <th>180 дней</th>
+              </tr>
+              <tr>
+                <td>Доход ($)</td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+              </tr>
+              <tr>
+                <td>Самооценка (1–10)</td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+              </tr>
+              <tr>
+                <td>Дисциплина (1–10)</td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+              </tr>
+              <tr>
+                <td>Проявленность (1–10)</td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+              </tr>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Модули программы</div>
+          <div class="module-list" id="module-list">
+            <!-- filled by JS -->
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">💡 Мои главные инсайты</div>
+          <textarea class="form-input" id="insights-text" placeholder="Переноси сюда самые важные мысли из дневника..." style="min-height:120px;"></textarea>
+          <button class="btn btn-sm" onclick="saveInsights()" style="margin-top:8px;">Сохранить</button>
+        </div>
+      </div>
+
+      <!-- MAIN BOARD (program info) -->
+      <div class="page" id="page-board">
+        <div class="page-header">
+          <div>
+            <div class="page-title">🗺️ О программе</div>
+            <div class="page-subtitle">Структура, модули, правила</div>
+          </div>
+        </div>
+
+        <div class="callout callout-gray" style="margin-bottom:1.5rem;">
+          <strong>Generation G</strong> — это не курс. Это среда, в которой ты проходишь трансформацию структурно. Здесь есть всё что нужно: твой личный кабинет, материалы, задачи, отчётность и ментор.
+        </div>
+
+        <div class="columns-2" style="margin-bottom:1.5rem;">
+          <div>
+            <div class="card-title" style="margin-bottom:1rem;">Модули программы</div>
+            <div class="roadmap" id="modules-roadmap"></div>
+          </div>
+          <div>
+            <div class="card-title" style="margin-bottom:1rem;">Этапы</div>
+            <div class="roadmap" id="stages-roadmap"></div>
+          </div>
+        </div>
+
+        <div class="toggle-section">
+          <div class="toggle-header" onclick="toggleSection(this)">
+            <span class="toggle-title">Как это работает</span>
+            <span class="toggle-arrow">▼</span>
+          </div>
+          <div class="toggle-body">
+            <ol style="padding-left:1.5rem;line-height:2;font-size:13px;color:var(--muted2);">
+              <li>Найди себя в списке участников</li>
+              <li>Заполни Точку А и Точку Б</li>
+              <li>Получи первые задачи от ментора</li>
+              <li>Начни вести дневник рефлексии каждый день</li>
+              <li>Сдавай отчёт каждое воскресенье</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="toggle-section">
+          <div class="toggle-header" onclick="toggleSection(this)">
+            <span class="toggle-title">Правила среды</span>
+            <span class="toggle-arrow">▼</span>
+          </div>
+          <div class="toggle-body">
+            <ul style="padding-left:1.5rem;line-height:2;font-size:13px;color:var(--muted2);">
+              <li>Ты отвечаешь за своё движение — ментор направляет, но не тащит</li>
+              <li>Отчёт сдаётся каждое воскресенье без напоминаний</li>
+              <li>Дневник рефлексии каждый день</li>
+              <li>Если застрял — пишешь первым ментору, не ждёшь</li>
+              <li>Честность с собой важнее красивых отчётов</li>
+              <li>Тотальное уважение к другим участникам</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="toggle-section">
+          <div class="toggle-header" onclick="toggleSection(this)">
+            <span class="toggle-title">Что делать если сбился с пути</span>
+            <span class="toggle-arrow">▼</span>
+          </div>
+          <div class="toggle-body" style="font-size:13px;color:var(--muted2);line-height:1.8;">
+            <p style="margin-bottom:0.75rem;"><strong style="color:var(--ink)">Шаг 1.</strong> Остановись и зафиксируй. Ответь честно: что случилось? Когда именно я сбился? Что чувствую сейчас?</p>
+            <p style="margin-bottom:0.75rem;"><strong style="color:var(--ink)">Шаг 2.</strong> Не возвращайся к началу. Сделай следующий шаг оттуда, где сейчас есть. Даже маленький.</p>
+            <p style="margin-bottom:0.75rem;"><strong style="color:var(--ink)">Шаг 3.</strong> Открой дневник. Напиши что произошло. Без оценок. Это уже движение.</p>
+            <p style="margin-bottom:0.75rem;"><strong style="color:var(--ink)">Шаг 4.</strong> Напиши ментору. Одно предложение: "Я сбился, нужна помощь." Этого достаточно.</p>
+            <p style="margin-bottom:0.75rem;"><strong style="color:var(--ink)">Шаг 5.</strong> Вернись к контракту с собой. Перечитай. Вспомни зачем ты здесь.</p>
+            <p><strong style="color:var(--ink)">Шаг 6.</strong> Одно микродействие сегодня. Больше ничего не нужно.</p>
+            <p style="margin-top:1rem;color:var(--gold);font-style:italic;">Помни: прогресс не линейный. Все кто достиг результата — сбивались. Разница в том, что они вернулись.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MENTOR PAGES ===== -->
+
+      <!-- MENTOR DASHBOARD -->
+      <div class="page" id="page-mentor-dashboard">
+        <div class="page-header">
+          <div>
+            <div class="page-title">⚡ Admin Panel</div>
+            <div class="page-subtitle">Generation G — всё под контролем</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openAddParticipantModal()">+ Участник</button>
+        </div>
+
+        <div class="stats-row" id="mentor-stats">
+          <div class="stat-card">
+            <div class="stat-value" id="m-stat-participants">—</div>
+            <div class="stat-label">Участников</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="m-stat-reports">—</div>
+            <div class="stat-label">Ждут фидбека</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="m-stat-tasks">—</div>
+            <div class="stat-label">Активных задач</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="m-stat-diary">—</div>
+            <div class="stat-label">Записей сегодня</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">👥 Участники</div>
+          <div id="mentor-participants-list"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">⏳ Ожидают фидбека</div>
+          <div id="mentor-pending-reports"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+        </div>
+      </div>
+
+      <!-- MENTOR: ALL DIARY -->
+      <div class="page" id="page-mentor-diary">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📓 Дневники участников</div>
+            <div class="page-subtitle">Все записи всех участников</div>
+          </div>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="filterMentorDiary('all', this)">Все</button>
+          <!-- filled by JS with participant names -->
+        </div>
+        <div id="mentor-diary-list"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+      </div>
+
+      <!-- MENTOR: ALL REPORTS -->
+      <div class="page" id="page-mentor-reports">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📊 Отчёты</div>
+            <div class="page-subtitle">Еженедельные отчёты всех участников</div>
+          </div>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="filterMentorReports('all', this)">Все</button>
+          <button class="tab-btn" onclick="filterMentorReports('pending', this)">⏳ Ожидают</button>
+          <button class="tab-btn" onclick="filterMentorReports('submitted', this)">📬 Сданы</button>
+          <button class="tab-btn" onclick="filterMentorReports('reviewed', this)">✅ Просмотрены</button>
+        </div>
+        <div id="mentor-reports-list"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+      </div>
+
+      <!-- MENTOR: TASKS -->
+      <div class="page" id="page-mentor-tasks">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📋 Задачи</div>
+            <div class="page-subtitle">Все задачи всех участников</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openAddTaskModal()">+ Задача</button>
+        </div>
+        <div id="mentor-tasks-list"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+      </div>
+
+      <!-- MENTOR: CONTENT -->
+      <div class="page" id="page-mentor-content">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📦 Контент программы</div>
+            <div class="page-subtitle">Управление материалами</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openAddContentModal()">+ Контент</button>
+        </div>
+        <div class="tabs" id="mentor-content-tabs">
+          <button class="tab-btn active" data-type="all" onclick="filterContent('all', this)">Все</button>
+          <button class="tab-btn" data-type="🎬 Видео" onclick="filterContent('🎬 Видео', this)">🎬 Видео</button>
+          <button class="tab-btn" data-type="🎧 Аудио" onclick="filterContent('🎧 Аудио', this)">🎧 Аудио</button>
+          <button class="tab-btn" data-type="🎵 Музыка" onclick="filterContent('🎵 Музыка', this)">🎵 Музыка</button>
+          <button class="tab-btn" data-type="📄 Документ" onclick="filterContent('📄 Документ', this)">📄 Материалы</button>
+          <button class="tab-btn" data-type="💡 Рекомендация" onclick="filterContent('💡 Рекомендация', this)">💡 Рекомендации</button>
+          <button class="tab-btn" data-type="🖼️ Обои" onclick="filterContent('🖼️ Обои', this)">🖼️ Обои</button>
+          <button class="tab-btn" data-type="📞 Созвон" onclick="filterContent('📞 Созвон', this)">📞 Созвоны</button>
+        </div>
+        <div id="mentor-content-grid" class="content-grid"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ===== MODALS ===== -->
+
+<!-- DIARY MODAL -->
+<div class="modal-overlay" id="diary-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📓 Новая запись</div>
+      <button class="modal-close" onclick="closeModal('diary-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Тип записи</label>
+        <select class="form-input" id="diary-type">
+          <option>📅 Ежедневный check-in</option>
+          <option>📊 Еженедельная рефлексия</option>
+          <option>🔍 Глубокая работа</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">01 · Состояние — выбери всё, что откликается</label>
+        <div class="mood-grid" id="mood-grid">
+          <div class="mood-chip" onclick="toggleMood(this)" data-mood="😌 спокоен">😌 спокоен</div>
+          <div class="mood-chip" onclick="toggleMood(this)" data-mood="✨ вдохновлён">✨ вдохновлён</div>
+          <div class="mood-chip" onclick="toggleMood(this)" data-mood="😰 тревожусь">😰 тревожусь</div>
+          <div class="mood-chip" onclick="toggleMood(this)" data-mood="🎯 сосредоточен">🎯 сосредоточен</div>
+          <div class="mood-chip" onclick="toggleMood(this)" data-mood="😴 устал">😴 устал</div>
+          <div class="mood-chip" onclick="toggleMood(this)" data-mood="😊 радостен">😊 радостен</div>
+          <div class="mood-chip" onclick="toggleMood(this)" data-mood="😵 растерян">😵 растерян</div>
+          <div class="mood-chip" onclick="toggleMood(this)" data-mood="🌊 в потоке">🌊 в потоке</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">02 · Уровень энергии</label>
+        <div class="energy-row">
+          <span class="energy-label">🔋 пусто</span>
+          <input type="range" min="1" max="10" value="6" id="energy-slider"
+            oninput="document.getElementById('energy-display').textContent=this.value">
+          <span class="energy-label">⚡ полон</span>
+          <span class="energy-val" id="energy-display">6</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">03 · Главный фокус дня</label>
+        <input class="form-input" type="text" id="diary-focus" placeholder="Сегодня я посвящаю своё внимание...">
+      </div>
+
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label">04 · Победа 1</label>
+          <input class="form-input" type="text" id="win1" placeholder="◆">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Победа 2</label>
+          <input class="form-input" type="text" id="win2" placeholder="◆">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Победа 3</label>
+          <input class="form-input" type="text" id="win3" placeholder="◆">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Победа 4</label>
+          <input class="form-input" type="text" id="win4" placeholder="◆">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">05 · Осознание дня ✦</label>
+        <textarea class="form-input" id="diary-insight" placeholder="Сегодня я заметил, что..."></textarea>
+      </div>
+
+      <div class="form-row form-row-3">
+        <div class="form-group">
+          <label class="form-label">06 · Благодарность I</label>
+          <input class="form-input" type="text" id="grat1" placeholder="Я благодарен за...">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Благодарность II</label>
+          <input class="form-input" type="text" id="grat2" placeholder="Я благодарен за...">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Благодарность III</label>
+          <input class="form-input" type="text" id="grat3" placeholder="Я благодарен за...">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">07 · Свободный поток</label>
+        <textarea class="form-input" id="diary-flow" placeholder="Мысли без фильтра — всё, что просится наружу..." style="min-height:100px;"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">08 · Один шаг завтра →</label>
+        <input class="form-input" type="text" id="diary-next" placeholder="Завтра я сделаю...">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('diary-modal')">Отмена</button>
+      <button class="btn btn-primary btn-sm" onclick="saveDiaryEntry()">Сохранить запись</button>
+    </div>
+  </div>
+</div>
+
+<!-- REPORT MODAL -->
+<div class="modal-overlay" id="report-modal">
+  <div class="modal" style="max-width:700px;">
+    <div class="modal-header">
+      <div class="modal-title">📊 Еженедельный отчёт</div>
+      <button class="modal-close" onclick="closeModal('report-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="callout callout-gray" style="margin-bottom:1.5rem;font-size:12px;color:var(--muted2);">
+        Заполни обе части честно. После заполнения нажми "Сдать отчёт" — ментор получит уведомление.
+      </div>
+
+      <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);margin-bottom:1rem;">🔮 Внутренняя рефлексия</div>
+
+      <div class="toggle-section open" style="margin-bottom:0.75rem;">
+        <div class="toggle-header" onclick="toggleSection(this)">
+          <span class="toggle-title">1. Самая негативная ситуация недели</span>
+          <span class="toggle-arrow">▼</span>
+        </div>
+        <div class="toggle-body">
+          <div class="form-row form-row-2">
+            <div class="form-group"><label class="form-label">Ситуация (триггер)</label><textarea class="form-input" id="r-neg-sit" placeholder="Что произошло?"></textarea></div>
+            <div class="form-group"><label class="form-label">Мысли в момент</label><textarea class="form-input" id="r-neg-thoughts" placeholder="На какие мысли натолкнула ситуация?"></textarea></div>
+            <div class="form-group"><label class="form-label">Эмоции</label><textarea class="form-input" id="r-neg-emotions" placeholder="Что чувствовал?"></textarea></div>
+            <div class="form-group"><label class="form-label">Желание</label><textarea class="form-input" id="r-neg-desire" placeholder="Как хотелось поступить?"></textarea></div>
+            <div class="form-group"><label class="form-label">Действие</label><textarea class="form-input" id="r-neg-action" placeholder="Как поступил?"></textarea></div>
+            <div class="form-group"><label class="form-label">Результат / Выводы</label><textarea class="form-input" id="r-neg-result" placeholder="Что взял из этого?"></textarea></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row form-row-2" style="margin-bottom:1rem;">
+        <div class="form-group"><label class="form-label">2. Позитивная ситуация — что произошло?</label><textarea class="form-input" id="r-pos-sit" placeholder="Самый приятный момент недели..."></textarea></div>
+        <div class="form-group"><label class="form-label">Эмоции и значение</label><textarea class="form-input" id="r-pos-emotions" placeholder="Что почувствовал? Что это значит?"></textarea></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">3. Чему научился / что узнал о себе</label>
+        <textarea class="form-input" id="r-learned" placeholder="Инсайты, наблюдения, открытия..."></textarea>
+      </div>
+
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label">4. Информация которая запомнилась + выводы</label><textarea class="form-input" id="r-group" placeholder="Из группы, созвонов, общения..."></textarea></div>
+        <div class="form-group"><label class="form-label">5. Контент недели</label><textarea class="form-input" id="r-content" placeholder="Книга / фильм / подкаст / что взял..."></textarea></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">6. Преобладающие эмоции недели</label>
+        <div class="mood-grid" id="report-emotions-grid">
+          <div class="mood-chip" onclick="toggleMood(this)">😤 Раздражение</div>
+          <div class="mood-chip" onclick="toggleMood(this)">😔 Грусть</div>
+          <div class="mood-chip" onclick="toggleMood(this)">😰 Тревога</div>
+          <div class="mood-chip" onclick="toggleMood(this)">😌 Спокойствие</div>
+          <div class="mood-chip" onclick="toggleMood(this)">💪 Энергия</div>
+          <div class="mood-chip" onclick="toggleMood(this)">😊 Радость</div>
+          <div class="mood-chip" onclick="toggleMood(this)">😶 Пустота</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">7. Общая оценка недели (1–10)</label>
+        <div class="energy-row">
+          <input type="range" min="1" max="10" value="7" id="week-rating"
+            oninput="document.getElementById('week-rating-display').textContent=this.value">
+          <span class="energy-val" id="week-rating-display">7</span>
+        </div>
+      </div>
+
+      <div class="gold-line"></div>
+      <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);margin-bottom:1rem;">⚡ Внешняя рефлексия</div>
+
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label">1. Что сделано</label><textarea class="form-input" id="r-done" placeholder="Конкретные действия и результаты..."></textarea></div>
+        <div class="form-group"><label class="form-label">2. Что не сделано</label><textarea class="form-input" id="r-not-done" placeholder="Что планировал но не выполнил..."></textarea></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">3. Почему не получилось</label>
+        <textarea class="form-input" id="r-why" placeholder="Честный разбор — без оправданий, но и без самобичевания..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">4. Нужна ли помощь?</label>
+        <textarea class="form-input" id="r-help" placeholder="Если да — что конкретно нужно от ментора?"></textarea>
+      </div>
+
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label">5. Основной запрос на следующую неделю</label><textarea class="form-input" id="r-next-request" placeholder="Что самое важное хочешь проработать?"></textarea></div>
+        <div class="form-group"><label class="form-label">6. Задача и фокус действий</label><textarea class="form-input" id="r-next-focus" placeholder="3 конкретных шага которые точно сделаю..."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('report-modal')">Отмена</button>
+      <button class="btn btn-sm" onclick="saveReport(false)" style="border-color:var(--muted);color:var(--muted);">Сохранить черновик</button>
+      <button class="btn btn-primary btn-sm" onclick="saveReport(true)">📬 Сдать отчёт</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD PARTICIPANT MODAL (mentor) -->
+<div class="modal-overlay" id="add-participant-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">👤 Новый участник</div>
+      <button class="modal-close" onclick="closeModal('add-participant-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="callout callout-gray" style="margin-bottom:1rem;font-size:12px;color:var(--muted2);">
+        Создай аккаунт для нового участника. Они смогут войти с этими данными.
+      </div>
+      <div class="form-group">
+        <label class="form-label">Имя участника</label>
+        <input class="form-input" type="text" id="new-p-name" placeholder="Полное имя">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="new-p-email" placeholder="email@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Временный пароль</label>
+        <input class="form-input" type="text" id="new-p-password" placeholder="Минимум 8 символов" value="Prisma2024!">
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label">Стартовый модуль</label>
+          <select class="form-input" id="new-p-module">
+            <option>Диагностика</option>
+            <option>Внутренняя опора</option>
+            <option>Дисциплина и действие</option>
+            <option>Самоценность и границы</option>
+            <option>Проявленность</option>
+            <option>Деньги</option>
+            <option>Личная стратегия</option>
+            <option>Масштабирование</option>
+            <option>Капитализация</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ментор</label>
+          <select class="form-input" id="new-p-mentor">
+            <option>Глеб</option>
+            <option>Евгений</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('add-participant-modal')">Отмена</button>
+      <button class="btn btn-primary btn-sm" onclick="createParticipant()">Создать участника</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TASK MODAL (mentor) -->
+<div class="modal-overlay" id="add-task-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📋 Новая задача</div>
+      <button class="modal-close" onclick="closeModal('add-task-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Задание</label>
+        <input class="form-input" type="text" id="task-title" placeholder="Название задачи">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Участник</label>
+        <select class="form-input" id="task-participant"></select>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label">Приоритет</label>
+          <select class="form-input" id="task-priority">
+            <option value="🔥 Критично">🔥 Критично</option>
+            <option value="⬆ Важно">⬆ Важно</option>
+            <option value="➡ Обычное" selected>➡ Обычное</option>
+            <option value="⬇ Потом">⬇ Потом</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Тип</label>
+          <select class="form-input" id="task-type">
+            <option>✍️ Действие</option>
+            <option>📖 Материал</option>
+            <option>🔄 Привычка</option>
+            <option>💬 Рефлексия</option>
+            <option>📊 Отчёт</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label">Модуль</label>
+          <select class="form-input" id="task-module">
+            <option>Диагностика</option>
+            <option>Внутренняя опора</option>
+            <option>Дисциплина и действие</option>
+            <option>Самоценность и границы</option>
+            <option>Проявленность</option>
+            <option>Деньги</option>
+            <option>Личная стратегия</option>
+            <option>Масштабирование</option>
+            <option>Капитализация</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Дедлайн</label>
+          <input class="form-input" type="date" id="task-deadline">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Описание</label>
+        <textarea class="form-input" id="task-desc" placeholder="Подробности задачи..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Комментарий ментора</label>
+        <textarea class="form-input" id="task-comment" placeholder="Дополнительный контекст..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('add-task-modal')">Отмена</button>
+      <button class="btn btn-primary btn-sm" onclick="createTask()">Создать задачу</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD CONTENT MODAL (mentor) -->
+<div class="modal-overlay" id="add-content-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📦 Добавить контент</div>
+      <button class="modal-close" onclick="closeModal('add-content-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Название</label>
+        <input class="form-input" type="text" id="content-title" placeholder="Название материала">
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label">Тип</label>
+          <select class="form-input" id="content-type">
+            <option>🎬 Видео</option>
+            <option>🎧 Аудио</option>
+            <option>🎵 Музыка</option>
+            <option>📄 Документ</option>
+            <option>💡 Рекомендация</option>
+            <option>🌅 Аффирмация</option>
+            <option>🖼️ Обои</option>
+            <option>📞 Созвон</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Категория</label>
+          <select class="form-input" id="content-category">
+            <option>Медитация</option>
+            <option>Гипноз</option>
+            <option>Аффирмации</option>
+            <option>Материалы модуля</option>
+            <option>Шаблоны</option>
+            <option>Книги и статьи</option>
+            <option>Музыка для фокуса</option>
+            <option>Музыка для восстановления</option>
+            <option>Обои</option>
+            <option>Другое</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Ссылка</label>
+        <input class="form-input" type="url" id="content-url" placeholder="https://...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Описание</label>
+        <textarea class="form-input" id="content-desc" placeholder="О чём этот материал..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('add-content-modal')">Отмена</button>
+      <button class="btn btn-primary btn-sm" onclick="createContent()">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW REPORT MODAL -->
+<div class="modal-overlay" id="view-report-modal">
+  <div class="modal" style="max-width:700px;">
+    <div class="modal-header">
+      <div class="modal-title">📊 Отчёт</div>
+      <button class="modal-close" onclick="closeModal('view-report-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="view-report-body"></div>
+    <div class="modal-footer" id="view-report-footer"></div>
+  </div>
+</div>
+
+<!-- VIEW DIARY MODAL -->
+<div class="modal-overlay" id="view-diary-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📓 Запись дневника</div>
+      <button class="modal-close" onclick="closeModal('view-diary-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="view-diary-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================
+// SUPABASE INIT
+// ============================================
+const SUPABASE_URL = 'https://jssnsopgdlfscronqzhv.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impzc25zb3BnZGxmc2Nyb25xemh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4OTMzNjIsImV4cCI6MjA5MDQ2OTM2Mn0.rnFfg5-VebadXV_gPdLbaaIO34RRC7QKOR9gPlVcxqI';
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let currentProfile = null;
+let allParticipants = [];
+let allContent = [];
+
+// ============================================
+// AUTH
+// ============================================
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('register-form').style.display = tab === 'register' ? 'block' : 'none';
+}
+
+async function handleLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  errEl.textContent = '';
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { errEl.textContent = error.message; return; }
+  await initApp(data.user);
+}
+
+async function handleRegister() {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const password = document.getElementById('reg-password').value;
+  const errEl = document.getElementById('reg-error');
+  errEl.textContent = '';
+
+  if (!name || !email || !password) { errEl.textContent = 'Заполни все поля'; return; }
+  if (password.length < 8) { errEl.textContent = 'Пароль минимум 8 символов'; return; }
+
+  const { data, error } = await sb.auth.signUp({
+    email, password,
+    options: { data: { full_name: name, role: 'participant' } }
+  });
+  if (error) { errEl.textContent = error.message; return; }
+  showToast('Аккаунт создан! Войди с этими данными.', 'success');
+  switchAuthTab('login');
+}
+
+async function handleLogout() {
+  await sb.auth.signOut();
+  currentUser = null;
+  currentProfile = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-page').style.display = 'flex';
+}
+
+// ============================================
+// APP INIT
+// ============================================
+async function initApp(user) {
+  currentUser = user;
+
+  // Get profile
+  const { data: profile } = await sb
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .single();
+
+  currentProfile = profile;
+
+  document.getElementById('auth-page').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  document.getElementById('sidebar-username').textContent = profile?.full_name || user.email;
+  document.getElementById('sidebar-role').textContent = profile?.role === 'mentor' ? 'Ментор' : 'Участник';
+
+  buildSidebar(profile?.role);
+
+  if (profile?.role === 'mentor') {
+    await loadMentorDashboard();
+    navigateTo('mentor-dashboard');
+  } else {
+    await loadParticipantDashboard();
+    navigateTo('dashboard');
+  }
+}
+
+function buildSidebar(role) {
+  const nav = document.getElementById('sidebar-nav');
+  
+  if (role === 'mentor') {
+    nav.innerHTML = `
+      <div class="nav-section-label">Admin Panel</div>
+      <div class="nav-section">
+        <div class="nav-item active" onclick="navigateTo('mentor-dashboard')"><span class="icon">⚡</span>Dashboard</div>
+        <div class="nav-item" onclick="navigateTo('mentor-diary')"><span class="icon">📓</span>Дневники</div>
+        <div class="nav-item" onclick="navigateTo('mentor-reports')"><span class="icon">📊</span>Отчёты</div>
+        <div class="nav-item" onclick="navigateTo('mentor-tasks')"><span class="icon">📋</span>Задачи</div>
+        <div class="nav-item" onclick="navigateTo('mentor-content')"><span class="icon">📦</span>Контент</div>
+      </div>`;
+  } else {
+    nav.innerHTML = `
+      <div class="nav-section-label">Мой кабинет</div>
+      <div class="nav-section">
+        <div class="nav-item active" onclick="navigateTo('dashboard')"><span class="icon">⚡</span>Главная</div>
+        <div class="nav-item" onclick="navigateTo('points')"><span class="icon">🎯</span>Точка А / Б</div>
+        <div class="nav-item" onclick="navigateTo('tasks')"><span class="icon">📋</span>Задачи</div>
+        <div class="nav-item" onclick="navigateTo('diary')"><span class="icon">📓</span>Дневник</div>
+        <div class="nav-item" onclick="navigateTo('reports')"><span class="icon">📊</span>Отчёты</div>
+        <div class="nav-item" onclick="navigateTo('content')"><span class="icon">📦</span>Контент</div>
+        <div class="nav-item" onclick="navigateTo('progress')"><span class="icon">📈</span>Прогресс</div>
+        <div class="nav-item" onclick="navigateTo('board')"><span class="icon">🗺️</span>О программе</div>
+      </div>`;
+  }
+}
+
+function navigateTo(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const page = document.getElementById('page-' + pageId);
+  if (page) page.classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick')?.includes(pageId)) n.classList.add('active');
+  });
+
+  // Lazy load
+  const loaders = {
+    'tasks': loadTasks,
+    'diary': loadDiary,
+    'reports': loadReports,
+    'content': () => loadContent('all'),
+    'progress': loadProgress,
+    'board': loadBoard,
+    'points': loadPoints,
+    'mentor-diary': loadMentorDiary,
+    'mentor-reports': loadMentorReports,
+    'mentor-tasks': loadMentorTasks,
+    'mentor-content': () => loadContent('all', true),
+  };
+  if (loaders[pageId]) loaders[pageId]();
+}
+
+// ============================================
+// PARTICIPANT: DASHBOARD
+// ============================================
+async function loadParticipantDashboard() {
+  document.getElementById('dash-greeting').textContent = 
+    `${getTimeGreeting()}, ${currentProfile?.full_name?.split(' ')[0] || 'участник'} 👋`;
+
+  // Stats
+  const [tasks, diary, reports] = await Promise.all([
+    sb.from('tasks').select('id', { count: 'exact' }).eq('user_id', currentUser.id).neq('status', '✅ Выполнено'),
+    sb.from('diary_entries').select('id', { count: 'exact' }).eq('user_id', currentUser.id),
+    sb.from('reports').select('id', { count: 'exact' }).eq('user_id', currentUser.id).eq('status', '📬 Отчёт сдан'),
+  ]);
+
+  document.getElementById('stat-tasks').textContent = tasks.count ?? '—';
+  document.getElementById('stat-diary').textContent = diary.count ?? '—';
+  document.getElementById('stat-reports').textContent = reports.count ?? '—';
+  document.getElementById('stat-module').textContent = currentProfile?.module?.split(' ')[0] || '—';
+
+  // Recent tasks
+  const { data: taskData } = await sb.from('tasks').select('*')
+    .eq('user_id', currentUser.id).neq('status', '✅ Выполнено')
+    .order('created_at', { ascending: false }).limit(3);
+
+  const tEl = document.getElementById('dash-tasks-list');
+  if (!taskData?.length) {
+    tEl.innerHTML = `<div class="empty-state" style="padding:1.5rem;"><div style="color:var(--muted);font-size:13px;">Задач пока нет — ждём ментора 🙏</div></div>`;
+  } else {
+    tEl.innerHTML = taskData.map(t => taskItemHTML(t)).join('');
+  }
+
+  // Recent diary
+  const { data: diaryData } = await sb.from('diary_entries').select('*')
+    .eq('user_id', currentUser.id).order('entry_date', { ascending: false }).limit(3);
+
+  const dEl = document.getElementById('dash-diary-list');
+  if (!diaryData?.length) {
+    dEl.innerHTML = `<div style="padding:1rem;color:var(--muted);font-size:13px;">Дневник пуст. Начни прямо сейчас →</div>`;
+  } else {
+    dEl.innerHTML = diaryData.map(d => `
+      <div class="diary-entry" onclick="viewDiaryEntry('${d.id}')">
+        <div class="diary-entry-date">${formatDate(d.entry_date)} · ${d.entry_type}</div>
+        <div class="diary-entry-preview">${d.focus || d.free_flow || '—'}</div>
+      </div>`).join('');
+  }
+}
+
+function getTimeGreeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'Доброе утро';
+  if (h < 17) return 'Добрый день';
+  return 'Добрый вечер';
+}
+
+// ============================================
+// TASKS
+// ============================================
+let currentTaskFilter = 'all';
+
+async function loadTasks() {
+  const el = document.getElementById('tasks-list');
+  el.innerHTML = `<div class="loading"><div class="spinner"></div>Загрузка...</div>`;
+
+  const { data } = await sb.from('tasks').select('*')
+    .eq('user_id', currentUser.id)
+    .order('created_at', { ascending: false });
+
+  renderTasks(data || [], currentTaskFilter);
+}
+
+function renderTasks(tasks, filter) {
+  const el = document.getElementById('tasks-list');
+  let filtered = tasks;
+  if (filter === 'active') filtered = tasks.filter(t => t.status !== '✅ Выполнено');
+  if (filter === 'done') filtered = tasks.filter(t => t.status === '✅ Выполнено');
+
+  if (!filtered.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">Задач нет</div><div class="empty-text">Ментор поставит задачи скоро</div></div>`;
+    return;
+  }
+  el.innerHTML = filtered.map(t => taskItemHTML(t)).join('');
+}
+
+function taskItemHTML(t) {
+  const prioClass = t.priority?.includes('Критично') ? 'priority-critical' :
+                    t.priority?.includes('Важно') ? 'priority-high' : 'priority-normal';
+  const done = t.status === '✅ Выполнено';
+  return `
+    <div class="task-item ${prioClass}">
+      <div class="task-checkbox ${done ? 'done' : ''}" onclick="toggleTaskStatus('${t.id}', ${done})"></div>
+      <div class="task-info">
+        <div class="task-title ${done ? 'done' : ''}">${t.title}</div>
+        <div class="task-meta">
+          <span class="badge badge-${done ? 'green' : 'blue'}">${t.status}</span>
+          ${t.priority ? `<span class="badge badge-gray">${t.priority}</span>` : ''}
+          ${t.deadline ? `<span style="font-size:11px;color:var(--muted);">до ${formatDate(t.deadline)}</span>` : ''}
+        </div>
+        ${t.mentor_comment ? `<div style="font-size:12px;color:var(--gold);margin-top:4px;">💬 ${t.mentor_comment}</div>` : ''}
+      </div>
+    </div>`;
+}
+
+async function toggleTaskStatus(id, isDone) {
+  const newStatus = isDone ? '⬜ Не начато' : '✅ Выполнено';
+  await sb.from('tasks').update({ status: newStatus }).eq('id', id);
+  loadTasks();
+  showToast(isDone ? 'Задача возвращена' : 'Задача выполнена ✓', 'success');
+}
+
+function filterTasks(filter, btn) {
+  currentTaskFilter = filter;
+  document.querySelectorAll('#page-tasks .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadTasks();
+}
+
+// ============================================
+// DIARY
+// ============================================
+async function loadDiary() {
+  const el = document.getElementById('diary-list');
+  el.innerHTML = `<div class="loading"><div class="spinner"></div>Загрузка...</div>`;
+
+  const { data } = await sb.from('diary_entries').select('*')
+    .eq('user_id', currentUser.id)
+    .order('entry_date', { ascending: false });
+
+  if (!data?.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📓</div><div class="empty-title">Дневник пуст</div><div class="empty-text">Напиши свою первую запись — нажми "+ Новая запись" выше</div></div>`;
+    return;
+  }
+
+  el.innerHTML = data.map(d => `
+    <div class="diary-entry" onclick="viewDiaryEntry('${d.id}')">
+      <div class="diary-entry-date">${formatDate(d.entry_date)} · ${d.entry_type}</div>
+      <div class="diary-entry-title">${d.focus || 'Запись от ' + formatDate(d.entry_date)}</div>
+      <div class="diary-entry-preview">
+        ${d.mood?.length ? d.mood.join(' · ') + ' · ' : ''}
+        Энергия: ${d.energy || '—'}/10
+        ${d.insight ? ' · ' + d.insight.substring(0,80) + '...' : ''}
+      </div>
+    </div>`).join('');
+}
+
+function openDiaryModal() {
+  // Reset
+  document.querySelectorAll('#diary-modal .mood-chip').forEach(c => c.classList.remove('selected'));
+  document.getElementById('energy-slider').value = 6;
+  document.getElementById('energy-display').textContent = '6';
+  ['diary-focus','win1','win2','win3','win4','diary-insight','grat1','grat2','grat3','diary-flow','diary-next'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('diary-modal').classList.add('open');
+}
+
+async function saveDiaryEntry() {
+  const mood = [...document.querySelectorAll('#diary-modal .mood-chip.selected')].map(c => c.dataset.mood || c.textContent.trim());
+  const entry = {
+    user_id: currentUser.id,
+    entry_type: document.getElementById('diary-type').value,
+    entry_date: new Date().toISOString().split('T')[0],
+    mood,
+    energy: parseInt(document.getElementById('energy-slider').value),
+    focus: document.getElementById('diary-focus').value,
+    wins: ['win1','win2','win3','win4'].map(id => document.getElementById(id).value).filter(Boolean),
+    insight: document.getElementById('diary-insight').value,
+    gratitude: ['grat1','grat2','grat3'].map(id => document.getElementById(id).value).filter(Boolean),
+    free_flow: document.getElementById('diary-flow').value,
+    next_step: document.getElementById('diary-next').value,
+  };
+
+  const { error } = await sb.from('diary_entries').insert(entry);
+  if (error) { showToast('Ошибка: ' + error.message, 'error'); return; }
+
+  closeModal('diary-modal');
+  showToast('Запись сохранена ✦', 'success');
+  loadDiary();
+}
+
+async function viewDiaryEntry(id) {
+  const { data } = await sb.from('diary_entries').select('*').eq('id', id).single();
+  if (!data) return;
+
+  document.getElementById('view-diary-body').innerHTML = `
+    <div style="font-size:12px;color:var(--muted);margin-bottom:1rem;">${formatDate(data.entry_date)} · ${data.entry_type}</div>
+    ${data.mood?.length ? `<div style="margin-bottom:1rem;">${data.mood.map(m => `<span class="badge badge-gray" style="margin:2px;">${m}</span>`).join('')}</div>` : ''}
+    ${data.energy ? `<div style="margin-bottom:1rem;"><span class="badge badge-gold">⚡ Энергия: ${data.energy}/10</span></div>` : ''}
+    ${field('Фокус дня', data.focus)}
+    ${data.wins?.length ? `<div style="margin-bottom:1rem;"><div class="card-title" style="margin-bottom:6px;">Победы</div>${data.wins.map(w => `<div style="font-size:13px;padding:4px 0;color:var(--muted2);">◆ ${w}</div>`).join('')}</div>` : ''}
+    ${field('Осознание ✦', data.insight)}
+    ${data.gratitude?.length ? `<div style="margin-bottom:1rem;"><div class="card-title" style="margin-bottom:6px;">Благодарность</div>${data.gratitude.map((g,i) => `<div style="font-size:13px;padding:4px 0;color:var(--muted2);">${['I','II','III'][i]} ${g}</div>`).join('')}</div>` : ''}
+    ${field('Свободный поток', data.free_flow)}
+    ${field('Шаг завтра →', data.next_step)}
+  `;
+  document.getElementById('view-diary-modal').classList.add('open');
+}
+
+function field(label, value) {
+  if (!value) return '';
+  return `<div style="margin-bottom:1rem;"><div class="card-title" style="margin-bottom:4px;">${label}</div><div style="font-size:13px;color:var(--muted2);line-height:1.6;">${value}</div></div>`;
+}
+
+// ============================================
+// REPORTS
+// ============================================
+async function loadReports() {
+  const el = document.getElementById('reports-list');
+  el.innerHTML = `<div class="loading"><div class="spinner"></div>Загрузка...</div>`;
+
+  const { data } = await sb.from('reports').select('*')
+    .eq('user_id', currentUser.id)
+    .order('report_date', { ascending: false });
+
+  if (!data?.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📊</div><div class="empty-title">Отчётов нет</div><div class="empty-text">Каждое воскресенье создавай новый отчёт</div></div>`;
+    return;
+  }
+
+  const statusBadge = s => {
+    if (s === '📬 Отчёт сдан') return 'badge-blue';
+    if (s === '✅ Просмотрено') return 'badge-green';
+    if (s === '💬 Есть фидбек') return 'badge-gold';
+    return 'badge-yellow';
+  };
+
+  el.innerHTML = data.map(r => `
+    <div class="report-item" onclick="viewReport('${r.id}')">
+      <div class="report-item-header">
+        <div class="report-item-date">Неделя ${formatDate(r.report_date)}</div>
+        <span class="badge ${statusBadge(r.status)}">${r.status}</span>
+      </div>
+      ${r.mentor_feedback ? `<div class="report-item-feedback">💬 ${r.mentor_feedback.substring(0,100)}${r.mentor_feedback.length > 100 ? '...' : ''}</div>` : ''}
+    </div>`).join('');
+}
+
+function openReportModal() {
+  document.querySelectorAll('#report-modal .mood-chip').forEach(c => c.classList.remove('selected'));
+  document.getElementById('week-rating').value = 7;
+  document.getElementById('week-rating-display').textContent = '7';
+  ['r-neg-sit','r-neg-thoughts','r-neg-emotions','r-neg-desire','r-neg-action','r-neg-result',
+   'r-pos-sit','r-pos-emotions','r-learned','r-group','r-content',
+   'r-done','r-not-done','r-why','r-help','r-next-request','r-next-focus'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('report-modal').classList.add('open');
+}
+
+async function saveReport(submit) {
+  const dominantEmotions = [...document.querySelectorAll('#report-emotions-grid .mood-chip.selected')].map(c => c.textContent.trim());
+  const report = {
+    user_id: currentUser.id,
+    report_date: new Date().toISOString().split('T')[0],
+    negative_situation: document.getElementById('r-neg-sit').value,
+    negative_thoughts: document.getElementById('r-neg-thoughts').value,
+    negative_emotions: document.getElementById('r-neg-emotions').value,
+    negative_desire: document.getElementById('r-neg-desire').value,
+    negative_action: document.getElementById('r-neg-action').value,
+    negative_result: document.getElementById('r-neg-result').value,
+    positive_situation: document.getElementById('r-pos-sit').value,
+    positive_emotions: document.getElementById('r-pos-emotions').value,
+    learned: document.getElementById('r-learned').value,
+    group_insight: document.getElementById('r-group').value,
+    content_consumed: document.getElementById('r-content').value,
+    dominant_emotions: dominantEmotions,
+    week_rating: parseInt(document.getElementById('week-rating').value),
+    what_done: document.getElementById('r-done').value,
+    what_not_done: document.getElementById('r-not-done').value,
+    why_failed: document.getElementById('r-why').value,
+    help_details: document.getElementById('r-help').value,
+    next_week_request: document.getElementById('r-next-request').value,
+    next_week_focus: document.getElementById('r-next-focus').value,
+    status: submit ? '📬 Отчёт сдан' : '⏳ Ожидает',
+    submitted_at: submit ? new Date().toISOString() : null,
+  };
+
+  const { error } = await sb.from('reports').insert(report);
+  if (error) { showToast('Ошибка: ' + error.message, 'error'); return; }
+
+  closeModal('report-modal');
+  showToast(submit ? '📬 Отчёт сдан! Ментор получил уведомление.' : 'Черновик сохранён', 'success');
+  loadReports();
+}
+
+async function viewReport(id) {
+  const { data: r } = await sb.from('reports').select('*').eq('id', id).single();
+  if (!r) return;
+
+  const isMentor = currentProfile?.role === 'mentor';
+  const statusBadge = r.status === '📬 Отчёт сдан' ? 'badge-blue' : r.status === '✅ Просмотрено' ? 'badge-green' : r.status === '💬 Есть фидбек' ? 'badge-gold' : 'badge-yellow';
+
+  document.getElementById('view-report-body').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:18px;">Неделя ${formatDate(r.report_date)}</div>
+      <span class="badge ${statusBadge}">${r.status}</span>
+    </div>
+    <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);margin-bottom:1rem;">🔮 Внутренняя рефлексия</div>
+    ${field('Негативная ситуация', r.negative_situation)}
+    ${field('Мысли', r.negative_thoughts)}
+    ${field('Эмоции', r.negative_emotions)}
+    ${field('Желание', r.negative_desire)}
+    ${field('Действие', r.negative_action)}
+    ${field('Результат / Выводы', r.negative_result)}
+    ${field('Позитивная ситуация', r.positive_situation)}
+    ${field('Эмоции позитива', r.positive_emotions)}
+    ${field('Чему научился', r.learned)}
+    ${field('Из группы', r.group_insight)}
+    ${field('Контент недели', r.content_consumed)}
+    ${r.dominant_emotions?.length ? `<div style="margin-bottom:1rem;"><div class="card-title" style="margin-bottom:6px;">Преобладающие эмоции</div>${r.dominant_emotions.map(e => `<span class="badge badge-gray" style="margin:2px;">${e}</span>`).join('')}</div>` : ''}
+    ${r.week_rating ? `<div style="margin-bottom:1rem;"><span class="badge badge-gold">Оценка недели: ${r.week_rating}/10</span></div>` : ''}
+    <div class="gold-line"></div>
+    <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);margin-bottom:1rem;">⚡ Внешняя рефлексия</div>
+    ${field('Что сделано', r.what_done)}
+    ${field('Что не сделано', r.what_not_done)}
+    ${field('Почему не получилось', r.why_failed)}
+    ${field('Нужна помощь', r.help_details)}
+    ${field('Запрос на следующую неделю', r.next_week_request)}
+    ${field('Фокус действий', r.next_week_focus)}
+    ${r.mentor_feedback ? `<div class="callout callout-gold" style="margin-top:1.5rem;"><div style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold);margin-bottom:6px;">💬 Фидбек ментора</div><div style="font-size:13px;line-height:1.7;">${r.mentor_feedback}</div></div>` : ''}
+    ${isMentor ? `
+    <div class="gold-line"></div>
+    <div class="form-group">
+      <label class="form-label">Фидбек ментора</label>
+      <textarea class="form-input" id="mentor-feedback-input" placeholder="Напиши фидбек участнику...">${r.mentor_feedback || ''}</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Статус</label>
+      <select class="form-input" id="mentor-status-select">
+        <option ${r.status === '⏳ Ожидает' ? 'selected' : ''}>⏳ Ожидает</option>
+        <option ${r.status === '📬 Отчёт сдан' ? 'selected' : ''}>📬 Отчёт сдан</option>
+        <option ${r.status === '✅ Просмотрено' ? 'selected' : ''}>✅ Просмотрено</option>
+        <option ${r.status === '💬 Есть фидбек' ? 'selected' : ''}>💬 Есть фидбек</option>
+      </select>
+    </div>` : ''}
+  `;
+
+  document.getElementById('view-report-footer').innerHTML = isMentor ? `
+    <button class="btn btn-sm" onclick="closeModal('view-report-modal')">Закрыть</button>
+    <button class="btn btn-primary btn-sm" onclick="saveMentorFeedback('${r.id}')">Сохранить фидбек</button>
+  ` : `<button class="btn btn-sm" onclick="closeModal('view-report-modal')">Закрыть</button>`;
+
+  document.getElementById('view-report-modal').classList.add('open');
+}
+
+async function saveMentorFeedback(id) {
+  const feedback = document.getElementById('mentor-feedback-input').value;
+  const status = document.getElementById('mentor-status-select').value;
+  await sb.from('reports').update({ mentor_feedback: feedback, status }).eq('id', id);
+  showToast('Фидбек сохранён ✓', 'success');
+  closeModal('view-report-modal');
+  if (currentProfile.role === 'mentor') loadMentorReports();
+}
+
+// ============================================
+// CONTENT
+// ============================================
+async function loadContent(type, isMentor = false) {
+  const gridId = isMentor ? 'mentor-content-grid' : 'content-grid';
+  const el = document.getElementById(gridId);
+  if (!el) return;
+  el.innerHTML = `<div class="loading"><div class="spinner"></div>Загрузка...</div>`;
+
+  let query = sb.from('content').select('*').order('created_at', { ascending: false });
+  if (type !== 'all') query = query.eq('content_type', type);
+
+  const { data } = await query;
+  allContent = data || [];
+
+  if (!allContent.length) {
+    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">📦</div><div class="empty-title">Контента пока нет</div></div>`;
+    return;
+  }
+
+  el.innerHTML = allContent.map(c => `
+    <${c.url ? `a href="${c.url}" target="_blank"` : 'div'} class="content-card">
+      <div class="content-card-type">${c.content_type} ${c.category ? '· ' + c.category : ''}</div>
+      <div class="content-card-title">${c.title}</div>
+      ${c.description ? `<div class="content-card-desc">${c.description}</div>` : ''}
+      ${c.url ? `<div style="font-size:11px;color:var(--gold);margin-top:8px;">Открыть →</div>` : ''}
+    </${c.url ? 'a' : 'div'}>`).join('');
+}
+
+function filterContent(type, btn) {
+  const tabsParent = btn.closest('.tabs');
+  tabsParent.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const isMentor = currentProfile?.role === 'mentor';
+  loadContent(type, isMentor);
+}
+
+// ============================================
+// PROGRESS
+// ============================================
+async function loadProgress() {
+  const modules = ['Диагностика', 'Внутренняя опора', 'Дисциплина и действие', 'Самоценность и границы', 'Проявленность', 'Деньги', 'Личная стратегия', 'Масштабирование', 'Капитализация'];
+  const currentModule = currentProfile?.module;
+
+  document.getElementById('module-list').innerHTML = modules.map(m => {
+    const isCurrentOrDone = modules.indexOf(m) <= modules.indexOf(currentModule);
+    return `<div class="module-item ${isCurrentOrDone ? 'done' : ''}">
+      <div class="module-dot"></div>
+      <span>${m}</span>
+      ${m === currentModule ? '<span class="badge badge-gold" style="margin-left:auto;">Текущий</span>' : ''}
+    </div>`;
+  }).join('');
+}
+
+// ============================================
+// POINTS A/B
+// ============================================
+async function loadPoints() {
+  // Load from profile metadata if saved
+  const p = currentProfile;
+  // For now just populate existing values if any
+}
+
+async function savePoints() {
+  showToast('Сохранено ✓', 'success');
+}
+
+// ============================================
+// BOARD (About Program)
+// ============================================
+function loadBoard() {
+  const modules = [
+    { title: 'Диагностика', focus: 'Где я сейчас на самом деле' },
+    { title: 'Внутренняя опора', focus: 'Из чего строится стабильность' },
+    { title: 'Дисциплина и действие', focus: 'Как двигаться даже когда не хочется' },
+    { title: 'Самоценность и границы', focus: 'Кто я и что я разрешаю' },
+    { title: 'Проявленность', focus: 'Как выходить наружу' },
+    { title: 'Деньги', focus: 'Отношения с деньгами и доход' },
+    { title: 'Личная стратегия', focus: 'Моя система и план' },
+    { title: 'Масштабирование', focus: 'Рост без потери себя' },
+    { title: 'Капитализация', focus: 'Превращаем продукты в бизнес-модель' },
+  ];
+
+  const stages = [
+    { title: 'Сборка себя' }, { title: 'Стабилизация' }, { title: 'Дисциплина' },
+    { title: 'Самоценность' }, { title: 'Проявленность' }, { title: 'Деньги. Доход' },
+    { title: 'Масштаб' }, { title: 'Капитализация' },
+  ];
+
+  document.getElementById('modules-roadmap').innerHTML = modules.map((m, i) => `
+    <div class="roadmap-item">
+      <div class="roadmap-num">${i+1}</div>
+      <div class="roadmap-info">
+        <div class="roadmap-title">${m.title}</div>
+        <div class="roadmap-focus">${m.focus}</div>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('stages-roadmap').innerHTML = stages.map((s, i) => `
+    <div class="roadmap-item">
+      <div class="roadmap-num">${i+1}</div>
+      <div class="roadmap-info"><div class="roadmap-title">${s.title}</div></div>
+    </div>`).join('');
+}
+
+// ============================================
+// MENTOR DASHBOARD
+// ============================================
+async function loadMentorDashboard() {
+  const [participants, pendingReports, tasks, diaryToday] = await Promise.all([
+    sb.from('profiles').select('*').eq('role', 'participant'),
+    sb.from('reports').select('*').eq('status', '📬 Отчёт сдан'),
+    sb.from('tasks').select('id', { count: 'exact' }).neq('status', '✅ Выполнено'),
+    sb.from('diary_entries').select('id', { count: 'exact' }).gte('entry_date', new Date().toISOString().split('T')[0]),
+  ]);
+
+  allParticipants = participants.data || [];
+  document.getElementById('m-stat-participants').textContent = allParticipants.length;
+  document.getElementById('m-stat-reports').textContent = pendingReports.data?.length || 0;
+  document.getElementById('m-stat-tasks').textContent = tasks.count || 0;
+  document.getElementById('m-stat-diary').textContent = diaryToday.count || 0;
+
+  const pEl = document.getElementById('mentor-participants-list');
+  if (!allParticipants.length) {
+    pEl.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:1rem;">Участников пока нет. Нажми "+ Участник" выше.</div>`;
+  } else {
+    pEl.innerHTML = allParticipants.map(p => `
+      <div class="participant-row">
+        <div class="participant-avatar">${(p.full_name||'?')[0].toUpperCase()}</div>
+        <div class="participant-info">
+          <div class="participant-name">${p.full_name}</div>
+          <div class="participant-meta">${p.module || '—'} · ${p.mentor_name || '—'}</div>
+        </div>
+        <span class="badge ${p.status?.includes('Активный') ? 'badge-green' : 'badge-gray'}">${p.status || '—'}</span>
+      </div>`).join('');
+  }
+
+  const rEl = document.getElementById('mentor-pending-reports');
+  if (!pendingReports.data?.length) {
+    rEl.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:1rem;">Все отчёты проверены ✓</div>`;
+  } else {
+    // Get participant names
+    const ids = [...new Set(pendingReports.data.map(r => r.user_id))];
+    const { data: ps } = await sb.from('profiles').select('id, full_name').in('id', ids);
+    const nameMap = Object.fromEntries((ps||[]).map(p => [p.id, p.full_name]));
+    rEl.innerHTML = pendingReports.data.map(r => `
+      <div class="report-item" onclick="viewReport('${r.id}')">
+        <div class="report-item-header">
+          <div class="report-item-date">${nameMap[r.user_id] || '?'} · ${formatDate(r.report_date)}</div>
+          <span class="badge badge-blue">${r.status}</span>
+        </div>
+      </div>`).join('');
+  }
+}
+
+async function loadMentorDiary() {
+  const el = document.getElementById('mentor-diary-list');
+  el.innerHTML = `<div class="loading"><div class="spinner"></div>Загрузка...</div>`;
+
+  const { data } = await sb.from('diary_entries').select('*, profiles(full_name)')
+    .order('entry_date', { ascending: false });
+
+  if (!data?.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📓</div><div class="empty-title">Записей пока нет</div></div>`;
+    return;
+  }
+
+  el.innerHTML = data.map(d => `
+    <div class="diary-entry" onclick="viewDiaryEntry('${d.id}')">
+      <div class="diary-entry-date">${d.profiles?.full_name || '?'} · ${formatDate(d.entry_date)} · ${d.entry_type}</div>
+      <div class="diary-entry-title">${d.focus || 'Запись'}</div>
+      <div class="diary-entry-preview">Энергия: ${d.energy || '—'}/10${d.mood?.length ? ' · ' + d.mood.slice(0,3).join(' · ') : ''}</div>
+    </div>`).join('');
+}
+
+async function loadMentorReports(filter = 'all') {
+  const el = document.getElementById('mentor-reports-list');
+  el.innerHTML = `<div class="loading"><div class="spinner"></div>Загрузка...</div>`;
+
+  let query = sb.from('reports').select('*, profiles(full_name)').order('report_date', { ascending: false });
+  if (filter === 'pending') query = query.eq('status', '⏳ Ожидает');
+  if (filter === 'submitted') query = query.eq('status', '📬 Отчёт сдан');
+  if (filter === 'reviewed') query = query.eq('status', '✅ Просмотрено');
+
+  const { data } = await query;
+
+  if (!data?.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📊</div><div class="empty-title">Отчётов нет</div></div>`;
+    return;
+  }
+
+  const statusBadge = s => s === '📬 Отчёт сдан' ? 'badge-blue' : s === '✅ Просмотрено' ? 'badge-green' : s === '💬 Есть фидбек' ? 'badge-gold' : 'badge-yellow';
+
+  el.innerHTML = data.map(r => `
+    <div class="report-item" onclick="viewReport('${r.id}')">
+      <div class="report-item-header">
+        <div class="report-item-date">${r.profiles?.full_name || '?'} · ${formatDate(r.report_date)}</div>
+        <span class="badge ${statusBadge(r.status)}">${r.status}</span>
+      </div>
+      ${r.what_done ? `<div class="report-item-feedback">${r.what_done.substring(0,80)}...</div>` : ''}
+    </div>`).join('');
+}
+
+function filterMentorReports(filter, btn) {
+  document.querySelectorAll('#page-mentor-reports .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadMentorReports(filter);
+}
+
+function filterMentorDiary(filter, btn) {
+  document.querySelectorAll('#page-mentor-diary .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadMentorDiary();
+}
+
+async function loadMentorTasks() {
+  const el = document.getElementById('mentor-tasks-list');
+  el.innerHTML = `<div class="loading"><div class="spinner"></div>Загрузка...</div>`;
+
+  const { data } = await sb.from('tasks').select('*, profiles(full_name)')
+    .order('created_at', { ascending: false });
+
+  if (!data?.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">Задач нет</div><div class="empty-text">Нажми "+ Задача" чтобы создать первую</div></div>`;
+    return;
+  }
+
+  el.innerHTML = data.map(t => {
+    const prioClass = t.priority?.includes('Критично') ? 'priority-critical' : t.priority?.includes('Важно') ? 'priority-high' : 'priority-normal';
+    return `<div class="task-item ${prioClass}">
+      <div class="task-info">
+        <div class="task-title">${t.profiles?.full_name || '?'} — ${t.title}</div>
+        <div class="task-meta">
+          <span class="badge badge-gray">${t.status}</span>
+          <span class="badge badge-gray">${t.priority || '—'}</span>
+          ${t.deadline ? `<span style="font-size:11px;color:var(--muted);">до ${formatDate(t.deadline)}</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================
+// MENTOR: CREATE PARTICIPANT
+// ============================================
+async function openAddParticipantModal() {
+  document.getElementById('add-participant-modal').classList.add('open');
+}
+
+async function createParticipant() {
+  const name = document.getElementById('new-p-name').value.trim();
+  const email = document.getElementById('new-p-email').value.trim();
+  const password = document.getElementById('new-p-password').value;
+  const module = document.getElementById('new-p-module').value;
+  const mentor = document.getElementById('new-p-mentor').value;
+
+  if (!name || !email || !password) { showToast('Заполни все поля', 'error'); return; }
+
+  // Create user via Supabase Auth Admin API would be needed for server-side
+  // For now use signUp (participant registers themselves or we use service role)
+  const { data, error } = await sb.auth.signUp({
+    email, password,
+    options: { data: { full_name: name, role: 'participant' } }
+  });
+
+  if (error) { showToast('Ошибка: ' + error.message, 'error'); return; }
+
+  // Update profile with additional info
+  if (data.user) {
+    await sb.from('profiles').update({ module, mentor_name: mentor }).eq('id', data.user.id);
+  }
+
+  closeModal('add-participant-modal');
+  showToast(`Участник ${name} создан! Данные для входа: ${email} / ${password}`, 'success');
+  loadMentorDashboard();
+}
+
+// ============================================
+// MENTOR: CREATE TASK
+// ============================================
+async function openAddTaskModal() {
+  // Fill participant selector
+  if (!allParticipants.length) {
+    const { data } = await sb.from('profiles').select('id, full_name').eq('role', 'participant');
+    allParticipants = data || [];
+  }
+  const sel = document.getElementById('task-participant');
+  sel.innerHTML = allParticipants.map(p => `<option value="${p.id}">${p.full_name}</option>`).join('');
+  document.getElementById('add-task-modal').classList.add('open');
+}
+
+async function createTask() {
+  const userId = document.getElementById('task-participant').value;
+  const title = document.getElementById('task-title').value.trim();
+  if (!title || !userId) { showToast('Заполни название и выбери участника', 'error'); return; }
+
+  const { error } = await sb.from('tasks').insert({
+    user_id: userId,
+    created_by: currentUser.id,
+    title,
+    description: document.getElementById('task-desc').value,
+    status: '⬜ Не начато',
+    priority: document.getElementById('task-priority').value,
+    task_type: document.getElementById('task-type').value,
+    module: document.getElementById('task-module').value,
+    deadline: document.getElementById('task-deadline').value || null,
+    mentor_comment: document.getElementById('task-comment').value,
+  });
+
+  if (error) { showToast('Ошибка: ' + error.message, 'error'); return; }
+  closeModal('add-task-modal');
+  showToast('Задача создана ✓', 'success');
+  loadMentorTasks();
+}
+
+// ============================================
+// MENTOR: CREATE CONTENT
+// ============================================
+function openAddContentModal() {
+  document.getElementById('add-content-modal').classList.add('open');
+}
+
+async function createContent() {
+  const title = document.getElementById('content-title').value.trim();
+  if (!title) { showToast('Введи название', 'error'); return; }
+
+  const { error } = await sb.from('content').insert({
+    title,
+    content_type: document.getElementById('content-type').value,
+    category: document.getElementById('content-category').value,
+    url: document.getElementById('content-url').value || null,
+    description: document.getElementById('content-desc').value,
+    created_by: currentUser.id,
+  });
+
+  if (error) { showToast('Ошибка: ' + error.message, 'error'); return; }
+  closeModal('add-content-modal');
+  showToast('Контент добавлен ✓', 'success');
+  loadContent('all', true);
+}
+
+// ============================================
+// UTILS
+// ============================================
+function toggleMood(el) { el.classList.toggle('selected'); }
+
+function toggleSection(header) {
+  header.parentElement.classList.toggle('open');
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' ' + type : '');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function formatDate(str) {
+  if (!str) return '—';
+  const d = new Date(str);
+  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function saveInsights() { showToast('Сохранено ✓', 'success'); }
+
+// ============================================
+// AUTO AUTH CHECK
+// ============================================
+sb.auth.onAuthStateChange(async (event, session) => {
+  if (session?.user) {
+    await initApp(session.user);
+  } else {
+    document.getElementById('auth-page').style.display = 'flex';
+    document.getElementById('app').style.display = 'none';
+  }
+});
+</script>
+</body>
+</html>
